@@ -27,6 +27,8 @@ small{display:block;font-size:var(--t0);color:var(--mut);font-weight:400}.warn,.
 input,select,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:16px;min-height:48px;padding:var(--s1) var(--s2);width:100%;min-width:0}
 input[type=checkbox]{width:32px;min-height:32px;height:32px;accent-color:var(--g);flex:none}
 button{width:auto;cursor:pointer;font-weight:700}.p{background:var(--g);border-color:var(--g);color:var(--on);width:100%}
+input,select,textarea{font-size:max(16px,1rem)}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}select{text-overflow:ellipsis}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 label{display:block;font-size:var(--t0);font-weight:700;margin:var(--s1) 0}
 .done b{text-decoration:line-through}ul{padding-left:var(--s3)}
@@ -103,7 +105,10 @@ Recetas(){return `<h1>Recetas</h1><section><label>Buscar por nombre o ingredient
 <details><summary>Crear receta propia</summary><label>Nombre<input id="rn"></label>${[...Array(8).keys()].map(i=>`<div class="row"><select id="ri${i}" aria-label="Ingrediente ${i+1}"><option value="">Ingrediente</option>${opts(Object.keys(cat()))}</select><input id="rq${i}" type="number" aria-label="Cantidad ${i+1}" placeholder="Cantidad"></div>`).join('')}<label>Preparación<input id="rp"></label><button class="p" data-a="rec">Guardar receta</button></details>
 ${S.hid.length?`<button data-a="restore">Recuperar ${S.hid.length} eliminadas del recetario</button>`:''}${RB.length?"":'<section><h2>Carga tu recetario</h2><label>Elige recetas.json<input id="imp" type="file" accept=".json,application/json"></label></section>'}<div id="rl">${cards()}</div>`}};
 
-function draw(){$('app').innerHTML=V[tab]();$('nav').innerHTML=Object.keys(V).map(k=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${k}</button>`).join('')}
+let shown;
+function draw(){const same=shown===tab,y=window.scrollY,key=d=>d.querySelector('summary').textContent+'|'+(d.closest('section')?.querySelector('h2')?.textContent||''),
+open=same?new Set([...document.querySelectorAll('details[open]')].map(key)):null;
+shown=tab;$('app').innerHTML=V[tab]();if(same){document.querySelectorAll('details').forEach(d=>d.open=open.has(key(d)));window.scrollTo(0,y)}$('nav').innerHTML=Object.keys(V).map(k=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${k}</button>`).join('')}
 let armed=0,armedRec='';
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.tab){tab=b.dataset.tab;draw();scrollTo(0,0);return}
