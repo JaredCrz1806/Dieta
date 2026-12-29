@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Mi despensa</title>
 <meta name="claude:search" content="App para celular con lista de súper y presupuesto, despensa que se descuenta al cocinar, recetario, calorías y agua. Diseño de vidrio en capas.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@ small{display:block;font-size:var(--t0);color:var(--mut);font-weight:400}.warn,.
 input,select,button{font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:16px;min-height:48px;padding:var(--s1) var(--s2);width:100%;min-width:0}
 input[type=checkbox]{width:32px;min-height:32px;height:32px;accent-color:var(--g);flex:none}
 button{width:auto;cursor:pointer;font-weight:700}.p{background:var(--g);border-color:var(--g);color:var(--on);width:100%}
-input,select,textarea{font-size:max(16px,1rem)}
+input,select,textarea{font-size:max(16px,1rem)!important}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:hidden}select{text-overflow:ellipsis}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 label{display:block;font-size:var(--t0);font-weight:700;margin:var(--s1) 0}
@@ -83,7 +83,7 @@ return `<p>${f.length} recetas</p>`+f.map(r=>`<details><summary>${E(r.n)}<small>
 
 const V={
 Hoy(){const d=day(),total=Object.values(d.meals).reduce((a,m)=>a+m.kcal,0),al=Object.keys(S.stock).filter(low),left=S.budget-S.list.filter(x=>x.ok).reduce((a,x)=>a+x.price,0);
-return `<h1>Hoy</h1><section class="hero"><p class="big">${total} kcal</p><small>Aproximado de lo que preparaste</small><div class="stats"><span><b>${d.water} ml</b><small>de ${S.goal} ml de agua</small></span><span><b>$${n(left)}</b><small>de presupuesto</small></span></div></section>
+return `<h1>Hoy</h1><small>Versión 3</small><section class="hero"><p class="big">${total} kcal</p><small>Aproximado de lo que preparaste</small><div class="stats"><span><b>${d.water} ml</b><small>de ${S.goal} ml de agua</small></span><span><b>$${n(left)}</b><small>de presupuesto</small></span></div></section>
 ${al.length?`<section class="warn"><h2>Compra pronto</h2>${al.map(k=>`<div>${E(k)}: ${S.stock[k]>0?'quedan '+n(S.stock[k])+' '+unit(k):'ya no queda'}</div>`).join('')}</section>`:''}
 ${MEALS.map((m,i)=>{const x=d.meals[m];if(x)return `<section><h2>${m}</h2><div class="row"><span class="grow"><b>${E(x.name)}</b><small>${x.kcal} kcal</small></span><button data-a="undo" data-i="${i}">Deshacer</button></div></section>`;
 const{all,r}=pick(i);if(!r)return '';const f=falta(r),g=[...new Set(all.map(r=>r.c))];
