@@ -58,7 +58,7 @@ const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cat=()=>({...BASE,...S.cat}),unit=k=>cat()[k]?.[0]||"pza";
 const recs=()=>[...S.rec.map(r=>({n:r[0],c:"Mis recetas",u:r[1],t:Object.entries(r[1]).map(([k,v])=>v+' '+unit(k)+' de '+k),s:r[2]})),...[...SIMPLE,...RB].filter(r=>!S.hid.includes(r.n))];
 const find=x=>recs().find(r=>r.n===x);
-const kcal=r=>Math.round(Object.entries(r.u).reduce((a,[k,v])=>a+(cat()[k]?.[1]||0)*v,0));
+const kcal=r=>S.kc?.[r.n]??Math.round(Object.entries(r.u).reduce((a,[k,v])=>a+(cat()[k]?.[1]||0)*v,0));
 const day=()=>S.log[hoy()]||(S.log[hoy()]={water:0,meals:{}});
 const plan=(w,i)=>(S.plan[w]=S.plan[w]||[[],[],[]])[i];
 const menu=i=>day().menu?.[i]||plan(new Date().getDay(),i);
@@ -83,7 +83,7 @@ if(r&&r.ts>(S.ts||0)){S=r;fix();store();draw()}
 else if(!r||(S.ts||0)>r.ts){const g=await gh(id?'/gists/'+id:'/gists',{method:id?'PATCH':'POST',body:JSON.stringify({description:'Respaldo Mi despensa',public:false,files:{[F]:{content:JSON.stringify(S)}}})});id=g.id}
 localStorage.setItem('gist',id);status("Respaldado "+new Date().toLocaleTimeString('es-MX'))}
 catch(e){status(e.message==='401'?"Token inválido o vencido":"Sin respaldo por ahora")}busy=false}
-const detail=r=>`<ul>${r.t.map(x=>`<li>${E(x)}</li>`).join('')}</ul><p>${E(r.s)}</p>`;
+const detail=r=>`<ul>${r.t.map(x=>`<li>${E(x)}</li>`).join('')}</ul><p>${E(r.s)}</p><label><small>kcal por porción (puedes corregirlas)</small><input type="number" inputmode="numeric" data-kc="${E(r.n)}" value="${kcal(r)}"></label>`;
 const groups=a=>[...new Set(a.map(r=>r.c))].map(c=>[c,a.filter(r=>r.c===c)]);
 const match=r=>(r.n+r.t.join()).toLowerCase().includes(q.toLowerCase());
 // selector con buscador y casillas
@@ -112,13 +112,13 @@ ${miss.length?`<button class="p" data-a="shop">Agregar ${miss.length} faltantes 
 <h3>Lista del súper</h3><section>${S.list.map((x,i)=>`<div class="row ${x.ok?'done':''}"><input type="checkbox" data-buy="${i}" ${x.ok?'checked':''} aria-label="Comprado ${E(x.name)}"><span class="grow"><b>${E(x.name)}</b><small>${n(x.qty)} ${unit(x.name)}</small></span><input style="width:88px" type="number" inputmode="decimal" data-price="${i}" value="${x.price||''}" placeholder="$" aria-label="Precio de ${E(x.name)}"><button class="s" data-a="del" data-i="${i}" aria-label="Quitar">×</button></div>`).join('')||'Lista vacía.'}
 <details data-k="add"><summary>+ Agregar producto</summary><input id="pn" list="dl" placeholder="Producto" aria-label="Producto"><datalist id="dl">${Object.keys(cat()).map(k=>`<option value="${E(k)}">`).join('')}</datalist><input id="pq" type="number" placeholder="Cantidad" aria-label="Cantidad"><input id="pp" type="number" placeholder="Precio total $" aria-label="Precio"><select id="pu" aria-label="Unidad si es nuevo"><option>pza</option><option>g</option><option>ml</option></select><button class="p" data-a="add">Agregar</button></details></section>
 <button class="s" data-a="week">Empezar semana de compras nueva</button><details class="box" data-k="bud"><summary>Cambiar presupuesto</summary><input type="number" data-set="budget" value="${S.budget}" aria-label="Presupuesto"></details>`},
-Recetas(){return `<h1>Recetas</h1><input id="q" type="search" placeholder="Buscar" aria-label="Buscar receta" value="${E(q)}">${RB.length?'':'<section><label>Carga recetas.json<input id="imp" type="file" accept=".json,application/json"></label></section>'}<div id="rl">${cards()}</div>
+Recetas(){return `<h1>Recetas</h1><input id="q" type="search" placeholder="Buscar" aria-label="Buscar receta" value="${E(q)}">${EMB.length?'':`<details class="box" data-k="imp" ${RB.length?'':'open'}><summary>${RB.length?'Actualizar':'Cargar'} recetario</summary><input id="imp" type="file" accept=".json,application/json" aria-label="Elegir recetas.json"></details>`}<div id="rl">${cards()}</div>
 <details class="box" data-k="new"><summary>+ Crear receta</summary><input id="rn" placeholder="Nombre" aria-label="Nombre">${[0,1,2,3,4,5].map(i=>`<div class="row"><select id="ri${i}" aria-label="Ingrediente"><option value="">Ingrediente</option>${Object.keys(cat()).map(k=>`<option>${E(k)}</option>`).join('')}</select><input id="rq${i}" type="number" placeholder="Cant." aria-label="Cantidad"></div>`).join('')}<textarea id="rp" placeholder="Preparación" aria-label="Preparación"></textarea><button class="p" data-a="rec">Guardar receta</button></details>
 ${S.hid.length?'<button class="s" data-a="restore">Recuperar recetas eliminadas</button>':''}`},
 Progreso(){const ds=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return x});
 return `<h1>Progreso</h1><section>${ds.map(x=>{const k=x.toLocaleDateString('sv'),d=S.log[k]||{water:0,meals:{}},m=MEALS.filter((_,i)=>eaten(d,i).length);return `<details data-k="${k}"><summary><span class="grow">${x.toLocaleDateString('es-MX',{weekday:'short',day:'numeric'})}<div class="bar"><i style="width:${Math.min(100,d.water/S.goal*100)}%"></i></div></span><small>${m.length}/3 comidas<br>${sumK(d)} kcal</small></summary><p>${d.water} ml de agua</p>${MEALS.map((a,i)=>`<p><b>${a}:</b> ${eaten(d,i).map(y=>E(y.name)).join(' + ')||'sin registro'}</p>`).join('')}</details>`}).join('')}</section>
 <details class="box" data-k="goal"><summary>Meta de agua</summary><input type="number" data-set="goal" value="${S.goal}" aria-label="Meta en ml"></details>
-<details class="box" data-k="bk"><summary>Respaldo</summary><p id="st">${E(state)}</p><input id="tk" type="password" placeholder="Token de GitHub (solo gist)" aria-label="Token"><button class="p" data-a="connect">Conectar</button></details><small>Versión 5</small>`}};
+<details class="box" data-k="bk"><summary>Respaldo</summary><p id="st">${E(state)}</p><input id="tk" type="password" placeholder="Token de GitHub (solo gist)" aria-label="Token"><button class="p" data-a="connect">Conectar</button></details><small>Versión 6</small>`}};
 function cards(){return groups(recs().filter(match)).map(([c,a])=>`<details class="box" data-k="c${E(c)}" ${q?'open':''}><summary>${E(c)}<small>${a.length}</small></summary>${a.map(r=>`<details data-k="r${E(r.n)}"><summary>${E(r.n)}</summary><small>${kcal(r)} kcal aprox.</small>${detail(r)}<button class="s" data-a="delrec" data-n="${E(r.n)}">Eliminar</button></details>`).join('')}</details>`).join('')}
 function draw(){const same=shown===tab,y=window.scrollY,o=same?[...document.querySelectorAll('#app details[open][data-k]')].map(d=>d.dataset.k):[];shown=tab;
 $('app').innerHTML=V[tab]();document.querySelectorAll('#app details[data-k]').forEach(d=>{if(o.includes(d.dataset.k))d.open=true});
@@ -145,6 +145,7 @@ if(D.pick!==undefined){t.checked?sh.sel.add(D.pick):sh.sel.delete(D.pick);return
 if(t.id==='imp'){t.files[0]?.text().then(x=>{const v=JSON.parse(x);if(!Array.isArray(v)||!v.every(r=>r.n&&r.u&&r.t))throw 0;localStorage.setItem('recetas',x);RB=v;draw()}).catch(()=>say("Ese archivo no se pudo cargar"));return}
 if(D.eat!==undefined){const r=find(D.eat),m=MEALS[+D.i],d=day(),used={},out=[];for(const[k,v]of Object.entries(r.u)){const h=S.stock[k]||0;used[k]=Math.min(h,v);if(k in S.stock)S.stock[k]=n(h-used[k]);if(h-v<=0)out.push(k)}d.meals[m]=[...L(d.meals[m]),{name:r.n,kcal:kcal(r),ing:used}];if(out.length)say("Ya no te queda: "+out.join(', '))}
 else if(D.undo!==undefined){const d=day(),m=MEALS[+D.undo],l=L(d.meals[m]),[x]=l.splice(+D.j,1);for(const[k,v]of Object.entries(x.ing||{}))if(v)S.stock[k]=n((S.stock[k]||0)+v);d.meals[m]=l}
+else if(D.kc!==undefined){S.kc=S.kc||{};if(t.value==='')delete S.kc[D.kc];else S.kc[D.kc]=Math.max(0,Math.round(+t.value));const r=find(D.kc);if(r)for(const d of Object.values(S.log))for(const m in d.meals)for(const x of L(d.meals[m]))if(x.name===D.kc)x.kcal=kcal(r);say("kcal guardadas")}
 else if(D.buy!==undefined){const x=S.list[D.buy];x.ok=t.checked;S.stock[x.name]=Math.max(0,n((S.stock[x.name]||0)+(t.checked?x.qty:-x.qty)))}
 else if(D.price!==undefined)S.list[D.price].price=Math.max(0,+t.value);
 else if(D.set)S[D.set]=Math.max(D.set==='goal'?CUP:0,+t.value);
